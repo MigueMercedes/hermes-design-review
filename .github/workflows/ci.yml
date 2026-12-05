@@ -69,9 +69,7 @@ jobs:
           path: ${{ github.event.repository.name }}
           # validate imports and runs the plugin: keep the job token out of .git/config.
           persist-credentials: false
-      - uses: actions/setup-python@v7.0.0
-        with:
-          python-version: "3.14"  # upstream main declares its runtime deps for Python >= 3.14 only
+      - uses: astral-sh/setup-uv@v6
       - name: Install hermes-agent from upstream main
         env:
           GIT_TERMINAL_PROMPT: "0"
@@ -79,8 +77,10 @@ jobs:
           set -euo pipefail
           # Full history with tags, blobs on demand: Hermes reads its version from the release tags.
           git clone --filter=blob:none https://github.com/NousResearch/hermes-agent.git "$RUNNER_TEMP/hermes-agent"
-          python -m pip install --upgrade pip
-          python -m pip install -e "$RUNNER_TEMP/hermes-agent"
+          # Upstream installs with uv: its lock and [tool.uv] overrides resolve conflicts plain pip cannot.
+          (cd "$RUNNER_TEMP/hermes-agent" && uv sync --frozen --python 3.14)
+          echo "$RUNNER_TEMP/hermes-agent/.venv/bin" >> "$GITHUB_PATH"
+          export PATH="$RUNNER_TEMP/hermes-agent/.venv/bin:$PATH"
           hermes --version || true
       - name: Validate the plugin (same command as the catalog submission guide)
         working-directory: ${{ github.event.repository.name }}
