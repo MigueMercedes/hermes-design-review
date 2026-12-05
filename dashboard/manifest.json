@@ -1,0 +1,11 @@
+{
+  "name": "design-review",
+  "label": "Design",
+  "description": "Backend routes for the Design page in the Webapp (no dashboard tab)",
+  "version": "0.1.0",
+  "tab": {
+    "hidden": true
+  },
+  "entry": "dist/index.js",
+  "api": "plugin_api.py"
+}

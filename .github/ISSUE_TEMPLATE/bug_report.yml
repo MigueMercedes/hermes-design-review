@@ -1,0 +1,47 @@
+name: Bug report
+description: Something in the viewer, the CLI, the agent tools or the Design page does not work.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Security problems go through private vulnerability reporting (see SECURITY.md), not here.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected and what you got. Paste error output as text.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      description: The commands you ran. A minimal mockup folder helps a lot.
+    validations:
+      required: true
+  - type: input
+    id: plugin-version
+    attributes:
+      label: Plugin version
+      description: The `version` in plugin.yaml, or the commit you installed.
+    validations:
+      required: true
+  - type: input
+    id: hermes-version
+    attributes:
+      label: Hermes version
+      description: Output of `hermes --version`.
+    validations:
+      required: true
+  - type: input
+    id: platform
+    attributes:
+      label: OS and browser
+      placeholder: e.g. Ubuntu 24.04, Chrome 131
+  - type: textarea
+    id: log
+    attributes:
+      label: Viewer log
+      description: The relevant lines of `server.log` in the plugin data dir (`$HERMES_HOME/plugin-data/<plugin name>/`). Remove anything private.
+      render: text

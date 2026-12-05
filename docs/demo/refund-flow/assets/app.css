@@ -1,0 +1,63 @@
+/* Demo product UI for the Design Review screenshots: a small shop admin. Local only, no web fonts. */
+:root {
+  --bg: #f6f7f9; --panel: #fff; --line: #e3e6ea; --text: #1d2330; --muted: #667085;
+  --accent: #3b5bdb; --accent-soft: #edf2ff; --ok: #2b8a3e; --ok-soft: #ebfbee;
+  --warn: #c2410c; --warn-soft: #fff4e6; --danger: #c92a2a;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--text); background: var(--bg); }
+a { color: var(--accent); text-decoration: none; }
+.app { display: grid; grid-template-columns: 220px 1fr; min-height: 100vh; }
+.side { background: #111827; color: #cbd5e1; padding: 20px 14px; }
+.brand { color: #fff; font-weight: 700; font-size: 16px; margin: 0 8px 24px; display: flex; gap: 8px; align-items: center; }
+.brand i { width: 22px; height: 22px; border-radius: 6px; background: linear-gradient(135deg, #748ffc, #3b5bdb); display: inline-block; }
+.side a { display: block; color: #cbd5e1; padding: 8px 10px; border-radius: 8px; margin-bottom: 2px; }
+.side a.on { background: #1f2937; color: #fff; }
+.main { padding: 28px 36px; }
+.top { display: flex; align-items: center; gap: 12px; margin-bottom: 22px; }
+.top h1 { font-size: 22px; margin: 0; }
+.crumb { color: var(--muted); font-size: 13px; margin-bottom: 4px; }
+.sp { flex: 1; }
+.btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--line);
+  background: var(--panel); color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn.danger { background: var(--danger); border-color: var(--danger); color: #fff; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
+.card h2 { font-size: 15px; margin: 0; padding: 14px 18px; border-bottom: 1px solid var(--line); }
+.pad { padding: 18px; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 12px 18px; border-bottom: 1px solid var(--line); }
+th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+tr:last-child td { border-bottom: 0; }
+.num { text-align: right; font-variant-numeric: tabular-nums; }
+.pill { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+.pill.ok { background: var(--ok-soft); color: var(--ok); }
+.pill.warn { background: var(--warn-soft); color: var(--warn); }
+.pill.blue { background: var(--accent-soft); color: var(--accent); }
+.grid2 { display: grid; grid-template-columns: 1.4fr 1fr; gap: 20px; align-items: start; }
+.field { margin-bottom: 16px; }
+.field label { display: block; font-weight: 600; margin-bottom: 6px; }
+.input, select, textarea { width: 100%; padding: 9px 11px; border: 1px solid var(--line); border-radius: 8px; font: inherit; background: #fff; color: var(--text); }
+textarea { min-height: 84px; resize: vertical; }
+.item { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.item:last-child { border-bottom: 0; }
+.thumb { width: 44px; height: 44px; border-radius: 8px; background: linear-gradient(135deg, #dbe4ff, #bac8ff); flex: none; }
+.thumb.b { background: linear-gradient(135deg, #d3f9d8, #8ce99a); }
+.thumb.c { background: linear-gradient(135deg, #ffe8cc, #ffc078); }
+.muted { color: var(--muted); }
+.row { display: flex; justify-content: space-between; padding: 6px 0; }
+.total { font-size: 18px; font-weight: 700; border-top: 1px solid var(--line); margin-top: 8px; padding-top: 12px; }
+.note { padding: 12px 14px; border-radius: 10px; background: var(--warn-soft); color: #7c2d12; border: 1px solid #ffd8a8; margin-bottom: 16px; }
+.success { text-align: center; padding: 56px 24px; }
+.success .check { width: 64px; height: 64px; border-radius: 50%; background: var(--ok-soft); color: var(--ok); font-size: 34px;
+  display: grid; place-items: center; margin: 0 auto 16px; }
+[data-new] { position: relative; }
+@media (max-width: 700px) {
+  .app { grid-template-columns: 1fr; }
+  .side { display: none; }
+  .main { padding: 18px 16px; }
+  .grid2 { grid-template-columns: 1fr; }
+  th:nth-child(3), td:nth-child(3), th:nth-child(4), td:nth-child(4) { display: none; }
+  th, td { padding: 10px 12px; }
+}

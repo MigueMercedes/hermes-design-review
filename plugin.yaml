@@ -1,0 +1,21 @@
+name: design-review
+version: "0.1.0"
+manifest_version: 2
+api_version: 1
+description: >-
+  Design Review: review clickable HTML mockups before coding in a local Figma-like viewer with flow arrows,
+  pin comments, a decisions panel written back to Markdown, versions and templates frozen from real product
+  pages. Adds the `hermes design` and `hermes artifacts` CLI commands (one command, two names), five agent
+  tools, the /design and /artifacts slash commands, a bundled skill and a Design page in the Hermes Webapp.
+author: Design Review contributors
+license: MIT
+homepage: https://github.com/MigueMercedes/hermes-design-review
+tags: [design, mockups, review, viewer, webapp]
+requires_hermes: ">=0.23.0"
+provides_tools:
+  - artifacts_list
+  - artifacts_register
+  - artifacts_feedback
+  - artifacts_update
+  - artifacts_share
+provides_hooks: []

@@ -1,0 +1,89 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Keep in step with PRETTIER_VERSION in scripts/prepare_release.py and CONTRIBUTING.md.
+  PRETTIER_VERSION: "3.3.3"
+
+jobs:
+  tests:
+    name: unittest (Python ${{ matrix.python }})
+    # Set the repository variable RUNNER (e.g. "self-hosted") to move every job off GitHub-hosted runners.
+    runs-on: ${{ vars.RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.12", "3.13", "3.14"]
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7.0.0
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Run the test suite (stdlib only, no installs)
+        run: python -W error::ResourceWarning -m unittest discover -s tests -t . -v
+
+  js:
+    name: JavaScript (node --check, prettier --check)
+    runs-on: ${{ vars.RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7.0.0
+        with:
+          node-version: "22"
+      - name: Syntax check
+        run: |
+          set -euo pipefail
+          for f in web/*.js dashboard/dist/*.js; do node --check "$f"; done
+          # desktop/plugin.js is an ES module (imports from @hermes/plugin-sdk): check it as one.
+          node --input-type=module --check < desktop/plugin.js
+      - name: Formatting
+        run: npx --yes "prettier@${PRETTIER_VERSION}" --check "web/*.js" "desktop/*.js" "dashboard/dist/*.js"
+
+  validate:
+    name: hermes plugins validate (upstream main)
+    runs-on: ${{ vars.RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          # A folder named like the repo, as `hermes plugins install` would clone it.
+          path: ${{ github.event.repository.name }}
+          # validate imports and runs the plugin: keep the job token out of .git/config.
+          persist-credentials: false
+      - uses: actions/setup-python@v7.0.0
+        with:
+          python-version: "3.12"
+      - name: Install hermes-agent from upstream main
+        env:
+          GIT_TERMINAL_PROMPT: "0"
+        run: |
+          set -euo pipefail
+          # Full history with tags, blobs on demand: Hermes reads its version from the release tags.
+          git clone --filter=blob:none https://github.com/NousResearch/hermes-agent.git "$RUNNER_TEMP/hermes-agent"
+          python -m pip install --upgrade pip
+          python -m pip install -e "$RUNNER_TEMP/hermes-agent"
+          hermes --version || true
+      - name: Validate the plugin (same command as the catalog submission guide)
+        working-directory: ${{ github.event.repository.name }}
+        env:
+          HERMES_HOME: ${{ runner.temp }}/hermes-home
+        run: hermes plugins validate . --install-deps
