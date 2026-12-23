@@ -62,34 +62,42 @@ import unittest  # noqa: E402
 
 import atexit  # noqa: E402
 
-GUARD_DIR = tempfile.mkdtemp(prefix="artifacts-tests-guard-")
-GUARD_LOG = os.path.join(GUARD_DIR, "real-hermes-attempts.jsonl")
-TRIPWIRE = os.path.join(GUARD_DIR, "bin", "hermes")
+# Re-entrant: a child process of the run (e.g. a test that spawns a publisher which imports ``tests``) inherits
+# the live guard through GUARD_ENV and reuses it as is, env untouched, so it sees the same data dir and
+# HERMES_HOME the parent test set. Only the process that created the guard removes it and checks the log.
+GUARD_ENV = "ARTIFACTS_TESTS_GUARD_DIR"
 SESSION_VARS = ("HERMES_SESSION_ID", "CLAUDE_CODE_SESSION_ID", "HERDR_PANE_ID", "TMUX_PANE",
                 "HERMES_KANBAN_TASK", "HERMES_KANBAN_BOARD", "HERMES_KANBAN_DB", "HERMES_KANBAN_WORKSPACE",
                 "HERMES_GATEWAY_URL", "HERMES_GATEWAY_TOKEN")
+_inherited = os.environ.get(GUARD_ENV, "")
+GUARD_OWNER = not (_inherited and os.path.isfile(os.path.join(_inherited, "bin", "hermes")))
+GUARD_DIR = tempfile.mkdtemp(prefix="artifacts-tests-guard-") if GUARD_OWNER else _inherited
+GUARD_LOG = os.path.join(GUARD_DIR, "real-hermes-attempts.jsonl")
+TRIPWIRE = os.path.join(GUARD_DIR, "bin", "hermes")
 
-os.makedirs(os.path.dirname(TRIPWIRE))
-with open(TRIPWIRE, "w", encoding="utf-8") as _fh:
-    _fh.write(f"#!{sys.executable}\n" + textwrap.dedent(f"""\
-        import json, os, sys
-        with open({GUARD_LOG!r}, "a", encoding="utf-8") as fh:
-            fh.write(json.dumps({{"argv": sys.argv[1:],
-                                 "expected": os.environ.get("ARTIFACTS_TRIPWIRE_EXPECTED") == "1"}}) + "\\n")
-        print("tests: the real hermes is blocked during the test run", file=sys.stderr)
-        sys.exit(1)
-        """))
-os.chmod(TRIPWIRE, 0o755)
-for _k in list(os.environ):  # every Hermes variable of the shell that runs the tests (session, kanban fence...)
-    if _k.startswith("HERMES_") or _k in SESSION_VARS:
-        os.environ.pop(_k, None)
-os.environ.update({
-    "HERMES_HOME": os.path.join(GUARD_DIR, "hermes-home"),
-    "ARTIFACTS_DATA_DIR": os.path.join(GUARD_DIR, "data"),
-    "ARTIFACTS_HERMES_BIN": TRIPWIRE,
-    "NOTIFY_WAKE_ATTACH": f"{TRIPWIRE} gateway attach --json",
-    "PATH": os.path.dirname(TRIPWIRE) + os.pathsep + os.environ.get("PATH", "/usr/bin:/bin"),
-})
+if GUARD_OWNER:
+    os.makedirs(os.path.dirname(TRIPWIRE))
+    with open(TRIPWIRE, "w", encoding="utf-8") as _fh:
+        _fh.write(f"#!{sys.executable}\n" + textwrap.dedent(f"""\
+            import json, os, sys
+            with open({GUARD_LOG!r}, "a", encoding="utf-8") as fh:
+                fh.write(json.dumps({{"argv": sys.argv[1:],
+                                     "expected": os.environ.get("ARTIFACTS_TRIPWIRE_EXPECTED") == "1"}}) + "\\n")
+            print("tests: the real hermes is blocked during the test run", file=sys.stderr)
+            sys.exit(1)
+            """))
+    os.chmod(TRIPWIRE, 0o755)
+    for _k in list(os.environ):  # every Hermes variable of the shell that runs the tests (session, kanban fence...)
+        if _k.startswith("HERMES_") or _k in SESSION_VARS:
+            os.environ.pop(_k, None)
+    os.environ.update({
+        GUARD_ENV: GUARD_DIR,
+        "HERMES_HOME": os.path.join(GUARD_DIR, "hermes-home"),
+        "ARTIFACTS_DATA_DIR": os.path.join(GUARD_DIR, "data"),
+        "ARTIFACTS_HERMES_BIN": TRIPWIRE,
+        "NOTIFY_WAKE_ATTACH": f"{TRIPWIRE} gateway attach --json",
+        "PATH": os.path.dirname(TRIPWIRE) + os.pathsep + os.environ.get("PATH", "/usr/bin:/bin"),
+    })
 
 
 def unexpected_tripwire_calls():
@@ -111,7 +119,8 @@ def _guard_exit():
         os._exit(1)
 
 
-atexit.register(_guard_exit)
+if GUARD_OWNER:
+    atexit.register(_guard_exit)
 
 ISOLATED_VARS = ("ARTIFACTS_DATA_DIR", "HERMES_HOME", "ARTIFACTS_HERMES_BIN", "ARTIFACTS_TAILSCALE_BIN",
                  "HERMES_KANBAN_BOARD", "HERMES_KANBAN_TASK", "HERMES_KANBAN_HOME", "NO_COLOR", "PATH",

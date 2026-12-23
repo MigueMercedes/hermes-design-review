@@ -52,11 +52,30 @@ class GuardTests(unittest.TestCase):
         """A stray call (one no test marked as expected) makes the process exit 1 at the end of the run."""
         probe = (f"import sys; sys.path.insert(0, {str(Path(tests.PLUGIN_ROOT))!r}); import tests, subprocess; "
                  "subprocess.run(['hermes', 'gateway', 'attach', '--json'], capture_output=True)")
-        env = {k: v for k, v in os.environ.items() if k != "ARTIFACTS_TRIPWIRE_EXPECTED"}
+        # Without the inherited guard the child owns a fresh one, so its own exit check is what runs.
+        env = {k: v for k, v in os.environ.items() if k not in ("ARTIFACTS_TRIPWIRE_EXPECTED", tests.GUARD_ENV)}
         r = subprocess.run([sys.executable, "-c", probe], capture_output=True, text=True, env=env, timeout=60,
                            cwd=tests.PLUGIN_ROOT)
         self.assertEqual(r.returncode, 1, r.stderr)
         self.assertIn("tried to run the real hermes", r.stderr)
+
+    def test_child_process_reuses_the_live_guard(self):
+        """A child that imports ``tests`` (e.g. a publisher spawned by a live test) keeps the parent's guard, data
+        dir and HERMES_HOME as the parent set them, and its exit neither removes the guard nor checks the log."""
+        self.assertTrue(tests.GUARD_OWNER)
+        self.assertEqual(os.environ[tests.GUARD_ENV], tests.GUARD_DIR)
+        data = os.path.join(tests.GUARD_DIR, "data", "per-test")  # what a test's own isolation would set
+        probe = (f"import sys, os, json; sys.path.insert(0, {str(Path(tests.PLUGIN_ROOT))!r}); import tests; "
+                 "print(json.dumps({'owner': tests.GUARD_OWNER, 'guard': tests.GUARD_DIR, "
+                 "'data': os.environ['ARTIFACTS_DATA_DIR'], 'home': os.environ['HERMES_HOME']}))")
+        env = dict(os.environ, ARTIFACTS_DATA_DIR=data)
+        r = subprocess.run([sys.executable, "-c", probe], capture_output=True, text=True, env=env, timeout=60,
+                           cwd=tests.PLUGIN_ROOT)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        seen = json.loads(r.stdout)
+        self.assertEqual(seen, {"owner": False, "guard": tests.GUARD_DIR, "data": data,
+                                "home": os.environ["HERMES_HOME"]})
+        self.assertTrue(os.path.isfile(tests.TRIPWIRE))  # the child's exit left the guard in place
 
 
 if __name__ == "__main__":
